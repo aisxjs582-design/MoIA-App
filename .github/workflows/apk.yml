@@ -1,0 +1,59 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Criar o app
+        run: |
+          mkdir -p app/src/main/java/br/moia
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'br.moia'
+            compileSdk 34
+            defaultConfig { applicationId 'br.moia'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="MoIA">
+              <activity android:name=".Main" android:exported="true" android:theme="@android:style/Theme.NoDisplay">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/br/moia/Main.java <<'EOF'
+          package br.moia;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          public class Main extends Activity {
+            protected void onCreate(Bundle s) {
+              super.onCreate(s);
+              Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/artifact/Uy4MHKitAbwozLYh8mu2hd"));
+              Bundle b = new Bundle();
+              b.putBinder("android.support.customtabs.extra.SESSION", null);
+              i.putExtras(b);
+              startActivity(i);
+              finish();
+            }
+          }
+          EOF
+      - run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: MoIA-apk, path: app/build/outputs/apk/debug/app-debug.apk }
