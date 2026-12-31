@@ -4,13 +4,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: moia-chave }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
       - name: Criar o app
         run: |
-          mkdir -p app/src/main/java/br/moia
+          mkdir -p app/src/main/java/br/moia app/src/main/res/drawable-nodpi
+          ICON=""
+          if [ -f logo.png ]; then
+            cp logo.png app/src/main/res/drawable-nodpi/logo.png
+            ICON='android:icon="@drawable/logo"'
+          fi
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -21,12 +29,12 @@ jobs:
           android {
             namespace 'br.moia'
             compileSdk 34
-            defaultConfig { applicationId 'br.moia'; minSdk 24; targetSdk 34; versionCode 2; versionName '1.1' }
+            defaultConfig { applicationId 'br.moia.app'; minSdk 24; targetSdk 34; versionCode 3; versionName '1.2' }
           }
           EOF
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          cat > app/src/main/AndroidManifest.xml <<EOF
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="MoIA">
+            <application android:label="MoIA" $ICON>
               <activity android:name=".Main" android:exported="true" android:theme="@android:style/Theme.NoDisplay">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
